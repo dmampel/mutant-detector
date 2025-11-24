@@ -1,9 +1,10 @@
 package com.magneto.mutant_detector.service;
 
+
 import com.magneto.mutant_detector.detector.MutantDetector;
 import com.magneto.mutant_detector.model.DnaRecord;
 import com.magneto.mutant_detector.repository.DnaRecordRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -13,15 +14,14 @@ import java.util.Arrays;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class MutantService {
 
-    @Autowired
-    private DnaRecordRepository dnaRecordRepository;
-
+    private final DnaRecordRepository dnaRecordRepository;
     private final MutantDetector mutantDetector = new MutantDetector();
 
     public boolean isMutant(String[] dna) {
-        String dnaHash = calculateHash(dna);
+        String dnaHash = calculateDnaHash(dna);
 
         // Verificar si ya existe en la base de datos
         Optional<DnaRecord> existingRecord = dnaRecordRepository.findByDnaHash(dnaHash);
@@ -43,7 +43,7 @@ public class MutantService {
         return isMutant;
     }
 
-    private String calculateHash(String[] dna) {
+    private String calculateDnaHash(String[] dna) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             String dnaString = Arrays.toString(dna);

@@ -1,16 +1,24 @@
 package com.magneto.mutant_detector.model;
 
+
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "dna_records")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class DnaRecord {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true, nullable = false)
+    @Column(unique = true, nullable = false, length = 64)
     private String dnaHash;
 
     @Column(nullable = false)
@@ -19,45 +27,17 @@ public class DnaRecord {
     @Column(columnDefinition = "TEXT")
     private String dnaSequence;
 
-    public DnaRecord() {
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
     }
 
     public DnaRecord(String dnaHash, Boolean isMutant, String dnaSequence) {
         this.dnaHash = dnaHash;
         this.isMutant = isMutant;
-        this.dnaSequence = dnaSequence;
-    }
-
-    // Getters y Setters
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getDnaHash() {
-        return dnaHash;
-    }
-
-    public void setDnaHash(String dnaHash) {
-        this.dnaHash = dnaHash;
-    }
-
-    public Boolean getIsMutant() {
-        return isMutant;
-    }
-
-    public void setIsMutant(Boolean isMutant) {
-        this.isMutant = isMutant;
-    }
-
-    public String getDnaSequence() {
-        return dnaSequence;
-    }
-
-    public void setDnaSequence(String dnaSequence) {
         this.dnaSequence = dnaSequence;
     }
 }

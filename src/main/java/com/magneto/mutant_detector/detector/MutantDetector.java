@@ -1,8 +1,11 @@
 package com.magneto.mutant_detector.detector;
 
+import java.util.Set;
+
 public class MutantDetector {
 
     private static final int SEQUENCE_LENGTH = 4;
+    private static final Set<Character> VALID_BASES = Set.of('A', 'T', 'C', 'G');
 
     public boolean isMutant(String[] dna) {
         if (!isValidDna(dna)) {
@@ -10,109 +13,95 @@ public class MutantDetector {
         }
 
         int n = dna.length;
-        int sequencesFound = 0;
+        char[][] matrix = convertToMatrix(dna);
+        int sequenceCount = 0;
 
-        // Buscar secuencias horizontales
-        for (int i = 0; i < n && sequencesFound <= 1; i++) {
-            sequencesFound += countSequencesInLine(dna[i]);
-        }
+        // Single pass con early termination
+        for (int row = 0; row < n && sequenceCount <= 1; row++) {
+            for (int col = 0; col < n && sequenceCount <= 1; col++) {
+                char base = matrix[row][col];
 
-        if (sequencesFound > 1) return true;
+                // Horizontal - con boundary checking
+                if (col <= n - SEQUENCE_LENGTH) {
+                    if (checkDirection(matrix, row, col, 0, 1, base)) {
+                        sequenceCount++;
+                        if (sequenceCount > 1) return true; // Early termination
+                    }
+                }
 
-        // Buscar secuencias verticales
-        for (int col = 0; col < n && sequencesFound <= 1; col++) {
-            StringBuilder column = new StringBuilder();
-            for (int row = 0; row < n; row++) {
-                column.append(dna[row].charAt(col));
-            }
-            sequencesFound += countSequencesInLine(column.toString());
-        }
+                // Vertical - con boundary checking
+                if (row <= n - SEQUENCE_LENGTH) {
+                    if (checkDirection(matrix, row, col, 1, 0, base)) {
+                        sequenceCount++;
+                        if (sequenceCount > 1) return true; // Early termination
+                    }
+                }
 
-        if (sequencesFound > 1) return true;
+                // Diagonal descendente (\) - con boundary checking
+                if (row <= n - SEQUENCE_LENGTH && col <= n - SEQUENCE_LENGTH) {
+                    if (checkDirection(matrix, row, col, 1, 1, base)) {
+                        sequenceCount++;
+                        if (sequenceCount > 1) return true; // Early termination
+                    }
+                }
 
-        // Buscar secuencias diagonales descendentes (↘)
-        // Diagonales que empiezan en la primera fila
-        for (int col = 0; col <= n - SEQUENCE_LENGTH && sequencesFound <= 1; col++) {
-            StringBuilder diagonal = new StringBuilder();
-            for (int i = 0; i + col < n && i < n; i++) {
-                diagonal.append(dna[i].charAt(i + col));
-            }
-            if (diagonal.length() >= SEQUENCE_LENGTH) {
-                sequencesFound += countSequencesInLine(diagonal.toString());
-            }
-        }
-
-        // Diagonales que empiezan en la primera columna (excepto [0,0])
-        for (int row = 1; row <= n - SEQUENCE_LENGTH && sequencesFound <= 1; row++) {
-            StringBuilder diagonal = new StringBuilder();
-            for (int i = 0; row + i < n && i < n; i++) {
-                diagonal.append(dna[row + i].charAt(i));
-            }
-            if (diagonal.length() >= SEQUENCE_LENGTH) {
-                sequencesFound += countSequencesInLine(diagonal.toString());
-            }
-        }
-
-        if (sequencesFound > 1) return true;
-
-        // Buscar secuencias diagonales descendentes invertidas (↙)
-        // Diagonales que empiezan en la primera fila
-        for (int col = SEQUENCE_LENGTH - 1; col < n && sequencesFound <= 1; col++) {
-            StringBuilder diagonal = new StringBuilder();
-            for (int i = 0; col - i >= 0 && i < n; i++) {
-                diagonal.append(dna[i].charAt(col - i));
-            }
-            if (diagonal.length() >= SEQUENCE_LENGTH) {
-                sequencesFound += countSequencesInLine(diagonal.toString());
+                // Diagonal ascendente (/) - con boundary checking
+                if (row >= SEQUENCE_LENGTH - 1 && col <= n - SEQUENCE_LENGTH) {
+                    if (checkDirection(matrix, row, col, -1, 1, base)) {
+                        sequenceCount++;
+                        if (sequenceCount > 1) return true; // Early termination
+                    }
+                }
             }
         }
 
-        // Diagonales que empiezan en la última columna
-        for (int row = 1; row <= n - SEQUENCE_LENGTH && sequencesFound <= 1; row++) {
-            StringBuilder diagonal = new StringBuilder();
-            for (int i = 0; row + i < n && n - 1 - i >= 0; i++) {
-                diagonal.append(dna[row + i].charAt(n - 1 - i));
-            }
-            if (diagonal.length() >= SEQUENCE_LENGTH) {
-                sequencesFound += countSequencesInLine(diagonal.toString());
-            }
-        }
-
-        return sequencesFound > 1;
+        return sequenceCount > 1;
     }
 
-    private boolean isValidDna(String[] dna) {
-        if (dna == null || dna.length == 0) {
-            return false;
-        }
-
+    // Conversión eficiente a char[][] para acceso O(1)
+    private char[][] convertToMatrix(String[] dna) {
         int n = dna.length;
-        for (String row : dna) {
-            if (row == null || row.length() != n) {
-                return false;
-            }
-            if (!row.matches("[ATCG]+")) {
+        char[][] matrix = new char[n][n];
+        for (int i = 0; i < n; i++) {
+            matrix[i] = dna[i].toCharArray();
+        }
+        return matrix;
+    }
+
+    // Direct comparison sin estructuras auxiliares
+    private boolean checkDirection(char[][] matrix, int row, int col,
+                                   int rowDir, int colDir, char base) {
+        for (int i = 1; i < SEQUENCE_LENGTH; i++) {
+            if (matrix[row + i * rowDir][col + i * colDir] != base) {
                 return false;
             }
         }
         return true;
     }
 
-    private int countSequencesInLine(String line) {
-        int count = 0;
-        int consecutive = 1;
+    // Validación con Set O(1)
+    private boolean isValidDna(String[] dna) {
+        if (dna == null || dna.length == 0) {
+            return false;
+        }
 
-        for (int i = 1; i < line.length(); i++) {
-            if (line.charAt(i) == line.charAt(i - 1)) {
-                consecutive++;
-                if (consecutive == SEQUENCE_LENGTH) {
-                    count++;
-                    consecutive = 1; // Reiniciar para evitar contar overlaps
+        int n = dna.length;
+        if (n < SEQUENCE_LENGTH) {
+            return false;
+        }
+
+        for (String row : dna) {
+            if (row == null || row.length() != n) {
+                return false;
+            }
+
+            // Validar caracteres con Set O(1)
+            for (char c : row.toCharArray()) {
+                if (!VALID_BASES.contains(c)) {
+                    return false;
                 }
-            } else {
-                consecutive = 1;
             }
         }
-        return count;
+        return true;
     }
 }
